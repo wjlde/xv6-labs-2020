@@ -112,6 +112,17 @@ found:
     release(&p->lock);
     return 0;
   }
+  // 给alarm_trapframe分配陷阱帧
+  if((p->alarm_trapframe = (struct trapframe *)kalloc()) == 0){
+    release(&p->lock);
+    return 0;
+  }
+    
+  // 进程创建时初始化alarm相关
+  p->alarm_interval = 0;
+  p->alarm_handler = 0;
+  p->alarm_ticks = 0;
+  p->alarm_goingoff = 0;
 
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
@@ -149,6 +160,17 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
+  p->state = UNUSED;
+  if(p->alarm_trapframe)
+    kfree((void*)p->alarm_trapframe);
+  p->alarm_trapframe = 0;
+  
+  // ......
+  
+  p->alarm_interval = 0;
+  p->alarm_handler = 0;
+  p->alarm_ticks = 0;
+  p->alarm_goingoff = 0;
   p->state = UNUSED;
 }
 
@@ -697,3 +719,5 @@ procdump(void)
     printf("\n");
   }
 }
+
+
