@@ -67,28 +67,22 @@ usertrap(void)
     syscall();
   } else if((which_dev = devintr()) != 0){
     // ok
-  } else if(r_scause() == 13 || r_scause() == 15) {  // page fault
-    uint64 fault_va = r_stval();
-    struct proc *p = myproc();
-
-    // 超出合法内存范围 → kill
-    if(fault_va >= p->sz || PGROUNDDOWN(fault_va) == r_sp()) {
-        p->killed = 1;
-    } else {
-        // heap 内未分配页 → lazy allocation
-        char *pa = kalloc();
-        if(pa == 0) {
-            p->killed = 1;  // 内存不足
-        } else {
-            memset(pa, 0, PGSIZE);
-            if(mappages(p->pagetable, PGROUNDDOWN(fault_va), PGSIZE,
-                        (uint64)pa, PTE_R | PTE_W | PTE_X | PTE_U) != 0) {
-                kfree(pa);
-                p->killed = 1;
-            }
+  } else if(r_scause() == 13 || r_scause() == 15) {
+    // 处理页面错误
+    uint64 fault_va = r_stval();  // 产生页面错误的虚拟地址
+    char* pa;                     // 分配的物理地址
+    if(PGROUNDUP(p->trapframe->sp) - 1 < fault_va && fault_va < p->sz &&
+      (pa = kalloc()) != 0) {
+        memset(pa, 0, PGSIZE);
+        if(mappages(p->pagetable, PGROUNDDOWN(fault_va), PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_X | PTE_U) != 0) {
+          kfree(pa);
+          p->killed = 1;
         }
+    } else {
+      // printf("usertrap(): out of memory!\n");
+      p->killed = 1;
     }
-}
+  } 
 
     // else if (r_scause() == 13 || r_scause() == 15) {      // 惰性分配导致的缺页异常
     //   uint64 fault_va = r_stval();      // 获取引发缺页异常的虚拟地址
