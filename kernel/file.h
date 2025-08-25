@@ -26,7 +26,8 @@ struct inode {
   short minor;
   short nlink;
   uint size;
-  uint addrs[NDIRECT+1];
+  //uint addrs[NDIRECT+1];
+  uint addrs[NDIRECT + 2];   // Data block addresses
 };
 
 // map major device number to device functions.
@@ -38,3 +39,5 @@ struct devsw {
 extern struct devsw devsw[];
 
 #define CONSOLE 1
+#define MAX_SYMLINK_DEPTH 10
+
