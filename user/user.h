@@ -23,6 +23,9 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+// mmaptest中调用mmap时需要返回char*，这里可以把返回值设置为void*
+void* mmap(void* addr, uint sz, int prot, int flag, int fd, uint offset);
+int munmap(void* addr, uint sz);
 
 // ulib.c
 int stat(const char*, struct stat*);
